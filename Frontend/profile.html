@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - SpeakLexi</title>
+    <style>
+        /* --- Barra superior estilo Dashboard --- */
+        body { margin:0; font-family:"Poppins", sans-serif; background:#f0f2f5; color:#1c2a39; transition:all 0.3s; }
+        body.dark-mode { background:#121212; color:#e0e0e0; }
+        header.main-header { position:fixed; top:0; left:0; width:100%; background-color:#ffffffcc; backdrop-filter: blur(8px); display:flex; justify-content:space-between; align-items:center; padding:15px 40px; box-shadow:0 4px 10px rgba(0,0,0,0.1); z-index:100; transition: all 0.3s; }
+        body.dark-mode header.main-header { background-color:#1f1f1fcc; color:#fff; }
+        header h1 { font-weight:700; color:#2196f3; font-size:1.5em; }
+        .header-buttons { display:flex; align-items:center; gap:12px; }
+        .btn-header, .btn-logout { background:none; border:none; cursor:pointer; font-size:1em; transition: all 0.3s ease; }
+        .btn-header:hover { color:#2196f3; transform:translateY(-2px); }
+        .btn-logout { background-color:#ff4d4d; color:#fff; padding:8px 14px; border-radius:8px; font-weight:500; }
+        .btn-logout:hover { background-color:#e13e3e; }
+        body.dark-mode .btn-logout { color:#fff; }
+
+        /* --- Contenedor de perfil --- */
+        .profile-container { max-width: 800px; margin:120px auto 40px auto; padding: 20px; }
+        .profile-card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; transition:all 0.3s; }
+        body.dark-mode .profile-card { background:#292929; color:#e0e0e0; box-shadow:0 4px 6px rgba(0,0,0,0.3); }
+
+        .profile-header { display: flex; align-items: center; gap: 20px; margin-bottom: 30px; }
+        .avatar { width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 48px; color: white; }
+
+        .profile-info h2 { margin: 0 0 10px 0; color: #333; }
+        body.dark-mode .profile-info h2 { color:#fff; }
+        .profile-info p { margin: 5px 0; color: #666; }
+        body.dark-mode .profile-info p { color:#ccc; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin: 20px 0; }
+        .stat-item { text-align: center; padding: 15px; background: #f8f9fa; border-radius: 8px; transition:all 0.3s; }
+        body.dark-mode .stat-item { background:#3a3a3a; }
+        .stat-value { font-size: 32px; font-weight: bold; color: #0ea5e9; }
+        .stat-label { color: #666; font-size: 14px; }
+        body.dark-mode .stat-label { color:#ccc; }
+
+        /* Botón cambiar idioma */
+        select { width:100%; padding:12px; margin:15px 0; border-radius:6px; }
+        button.btn { background:#2196f3; color:#fff; padding:12px 24px; border:none; border-radius:6px; cursor:pointer; }
+        button.btn:hover { background:#1976d2; }
+
+        /* Zona de peligro */
+        .danger-zone { background: #fee; border: 2px solid #fcc; padding: 20px; border-radius: 8px; margin-top: 30px; }
+        .danger-zone h3 { color: #dc2626; margin-bottom: 15px; }
+        .btn-danger { background: #dc2626; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+        .btn-danger:hover { background: #b91c1c; }
+
+        /* Modal de cambio de idioma */
+        #languageModal { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,0.4); z-index:500; }
+        #languageModal.show { display:flex; }
+        #languageModal .modal-content { background:#fff; border-radius:12px; padding:20px; width:300px; text-align:center; }
+        body.dark-mode #languageModal .modal-content { background:#292929; color:#fff; }
+        #languageModal button { margin:8px; padding:10px 14px; border-radius:8px; border:none; cursor:pointer; transition:all 0.3s; }
+        #languageModal button:hover { opacity:0.8; }
+    </style>
+</head>
+<body>
+
+<header class="main-header">
+    <h1>🌍 SpeakLexi</h1>
+    <div class="header-buttons">
+        <button onclick="toggleTheme()" class="btn-header" title="Cambiar tema">🌙</button>
+        <button onclick="showLanguageModal()" class="btn-header">🌐 Cambiar Idioma</button>
+        <button onclick="window.location.href='dashboard.html'" class="btn-header">← Dashboard</button>
+        <button onclick="logout()" class="btn-logout">Cerrar Sesión</button>
+    </div>
+</header>
+
+<div class="profile-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="avatar" id="avatar">👤</div>
+            <div class="profile-info">
+                <h2 id="user-name">-</h2>
+                <p id="user-full-name">-</p>
+                <p id="user-age">-</p>
+                <p id="user-email">-</p>
+                <p id="user-language">-</p>
+                <p id="user-level">-</p>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-item">
+                <div class="stat-value" id="total-points">0</div>
+                <div class="stat-label">Puntos</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="hearts">5</div>
+                <div class="stat-label">💚 Corazones</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="streak">0</div>
+                <div class="stat-label">🔥 Racha</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="lessons-completed">0</div>
+                <div class="stat-label">Lecciones</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="profile-card">
+        <h3>Cambiar Idioma de Aprendizaje</h3>
+        <select id="language-select">
+            <option value="english">🇬🇧 Inglés</option>
+            <option value="frances">🇫🇷 Francés</option>
+            <option value="aleman">🇩🇪 Alemán</option>
+            <option value="italiano">🇮🇹 Italiano</option>
+        </select>
+        <button class="btn" onclick="changeLanguage()">Cambiar Idioma</button>
+    </div>
+    
+    <div class="profile-card danger-zone">
+        <h3>⚠️ Zona de Peligro</h3>
+        <p>Eliminar tu cuenta es permanente. Podrás reactivarla dentro de 30 días, después de eso se borrará definitivamente.</p>
+        <button class="btn-danger" onclick="deleteAccount()">Eliminar Mi Cuenta</button>
+    </div>
+</div>
+
+<!-- Modal idioma -->
+<div id="languageModal">
+    <div class="modal-content">
+        <h3>Selecciona un idioma</h3>
+        <button onclick="selectLanguage('english')">🇬🇧 Inglés</button>
+        <button onclick="selectLanguage('frances')">🇫🇷 Francés</button>
+        <button onclick="selectLanguage('aleman')">🇩🇪 Alemán</button>
+        <button onclick="selectLanguage('italiano')">🇮🇹 Italiano</button>
+        <div style="margin-top:10px;"><button onclick="closeLanguageModal()">Cancelar</button></div>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/theme.js"></script>
+<script>
+const user = checkAuth();
+if (!user) { window.location.href='index.html'; }
+
+async function loadProfile() {
+    const token = localStorage.getItem('speaklexi_token');
+    const userData = JSON.parse(localStorage.getItem('speaklexi_user')||'{}');
+    document.getElementById('avatar').textContent = userData.name ? userData.name.charAt(0).toUpperCase():'👤';
+    // fetch API profile
+    try{
+        const res = await fetch('http://localhost:3001/api/auth/profile', { headers:{'Authorization':'Bearer '+token} });
+        if(res.ok){
+            const data = await res.json();
+            document.getElementById('user-name').textContent = data.name || '-';
+            document.getElementById('user-full-name').textContent = `${data.name||''} ${data.apellido_paterno||''} ${data.apellido_materno||''}`.trim() || '-';
+            document.getElementById('user-age').textContent = data.edad?`Edad: ${data.edad} años`:'-';
+            document.getElementById('user-email').textContent = data.email || '-';
+            document.getElementById('user-language').textContent = `Idioma: ${data.lenguaje||'No seleccionado'}`;
+            document.getElementById('user-level').textContent = `Nivel: ${data.level||'No asignado'}`;
+            document.getElementById('total-points').textContent = data.points||0;
+            document.getElementById('hearts').textContent = data.hearts||5;
+            document.getElementById('streak').textContent = data.streak||0;
+            document.getElementById('lessons-completed').textContent = data.lessons_completed||0;
+            if(data.lenguaje){ document.getElementById('language-select').value = data.lenguaje; }
+        }
+    }catch(err){console.error(err);}
+}
+
+async function changeLanguage(){
+    const language = document.getElementById('language-select').value;
+    const token = localStorage.getItem('speaklexi_token');
+    try{
+        const res = await fetch('http://localhost:3001/api/auth/change-language',{
+            method:'POST',
+            headers:{ 'Content-Type':'application/json','Authorization':'Bearer '+token },
+            body:JSON.stringify({language})
+        });
+        const result = await res.json();
+        if(res.ok){ alert('✅ Idioma cambiado'); loadProfile(); setTimeout(()=>window.location.href='dashboard.html',1000);}
+        else alert('Error: '+(result.error||''));
+    }catch(err){ console.error(err); alert('Error al cambiar idioma'); }
+}
+
+async function deleteAccount(){
+    if(!confirm('¿Seguro quieres eliminar tu cuenta?')) return;
+    if(!confirm('Esta acción es irreversible después de 30 días. Continuar?')) return;
+    const token = localStorage.getItem('speaklexi_token');
+    try{
+        const res = await fetch('http://localhost:3001/api/auth/delete-account',{method:'POST',headers:{'Authorization':'Bearer '+token}});
+        const result = await res.json();
+        if(res.ok){ alert('✅ Cuenta eliminada'); logout(); }
+        else alert('Error: '+(result.error||'')); 
+    }catch(err){console.error(err); alert('Error al eliminar cuenta'); }
+}
+
+function toggleTheme(){
+    const newTheme = document.body.classList.contains('dark-mode')?'light':'dark';
+    if(newTheme==='dark') document.body.classList.add('dark-mode');
+    else document.body.classList.remove('dark-mode');
+    localStorage.setItem('speaklexi_theme',newTheme);
+}
+
+if(localStorage.getItem('speaklexi_theme')==='dark') document.body.classList.add('dark-mode');
+
+function logout(){ localStorage.removeItem('speaklexi_user'); localStorage.removeItem('speaklexi_token'); window.location.href='index.html'; }
+
+/* Modal idioma */
+const languageModal = document.getElementById('languageModal');
+function showLanguageModal(){ languageModal.classList.add('show'); }
+function closeLanguageModal(){ languageModal.classList.remove('show'); }
+function selectLanguage(lang){ document.getElementById('language-select').value = lang; closeLanguageModal(); }
+
+loadProfile();
+</script>
+</body>
+</html>

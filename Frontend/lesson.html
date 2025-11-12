@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lección - SpeakLexi</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <h1>Lección</h1>
+        <button onclick="location.href='dashboard.html'" class="btn-logout">Volver al Dashboard</button>
+    </div>
+</header>
+
+<div class="dashboard-container">
+    <div id="lesson-content">
+        <h2 id="lesson-title">Cargando...</h2>
+        <div id="lesson-body"></div>
+    </div>
+    
+    <div class="profile-card" style="margin-top: 30px;">
+        <h3>💬 Retroalimentación</h3>
+        <div id="feedback-section">
+            <textarea id="feedback-comment" placeholder="Escribe tu comentario sobre esta lección..." rows="3" style="width: 100%; margin-bottom: 10px;"></textarea>
+            <div style="margin-bottom: 10px;">
+                <label>Calificación: </label>
+                <select id="feedback-rating">
+                    <option value="5">⭐⭐⭐⭐⭐ Excelente</option>
+                    <option value="4">⭐⭐⭐⭐ Muy buena</option>
+                    <option value="3">⭐⭐⭐ Buena</option>
+                    <option value="2">⭐⭐ Regular</option>
+                    <option value="1">⭐ Mala</option>
+                </select>
+            </div>
+            <button class="btn" onclick="submitFeedback()">Enviar Comentario</button>
+        </div>
+        <div id="feedback-list" style="margin-top: 20px;"></div>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/lessons.js"></script>
+<script>
+// Verificar autenticación
+const user = checkAuth();
+if (!user) {
+    // checkAuth ya redirige
+}
+
+let currentLessonId = null;
+
+// Obtener ID de lección de la URL
+const urlParams = new URLSearchParams(window.location.search);
+currentLessonId = urlParams.get('id');
+
+// Cargar comentarios
+async function loadFeedback() {
+    if (!currentLessonId) return;
+    
+    try {
+        const res = await fetch(`http://localhost:3001/api/feedback/${currentLessonId}`);
+        const feedbacks = await res.json();
+        
+        const container = document.getElementById('feedback-list');
+        if (feedbacks.length === 0) {
+            container.innerHTML = '<p style="color: #999; font-style: italic;">Aún no hay comentarios. ¡Sé el primero en comentar!</p>';
+            return;
+        }
+        
+        container.innerHTML = feedbacks.map(f => `
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 10px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <strong>${f.name} ${f.lastname || ''}</strong>
+                    <span>${'⭐'.repeat(f.rating)}</span>
+                </div>
+                <p style="margin: 0; color: #666;">${f.comment}</p>
+                <small style="color: #999;">${new Date(f.created_at).toLocaleDateString()}</small>
+            </div>
+        `).join('');
+    } catch (err) {
+        console.error('Error cargando comentarios:', err);
+    }
+}
+
+async function submitFeedback() {
+    if (!currentLessonId) return;
+    
+    const comment = document.getElementById('feedback-comment').value.trim();
+    const rating = document.getElementById('feedback-rating').value;
+    
+    if (!comment) {
+        alert('Por favor escribe un comentario');
+        return;
+    }
+    
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch(`http://localhost:3001/api/feedback/${currentLessonId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ comment, rating: parseInt(rating) })
+        });
+        
+        const result = await res.json();
+        if (res.ok) {
+            alert('✅ Comentario enviado');
+            document.getElementById('feedback-comment').value = '';
+            loadFeedback();
+        } else {
+            alert('Error: ' + (result.error || 'Error al enviar comentario'));
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error al enviar comentario');
+    }
+}
+
+// Cargar comentarios cuando la página esté lista
+setTimeout(loadFeedback, 1000);
+</script>
+
+</body>
+</html>

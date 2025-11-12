@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Crear Lección</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="main-header">
+    <div class="header-content">
+        <h1>🌍 SpeakLexi</h1>
+        <div class="header-actions">
+            <button onclick="toggleTheme()" class="btn-header" title="Cambiar tema">🌙</button>
+            <button onclick="logout()" class="btn-logout">Cerrar Sesión</button>
+        </div>
+    </div>
+</header>
+
+<div class="dashboard-container">
+    <div class="lessons-container">
+        <h2>Crear Nueva Lección</h2>
+        <form id="lessonForm">
+            <input type="text" id="title" placeholder="Título de la lección" required>
+            <input type="text" id="description" placeholder="Descripción (opcional)">
+            <label>Nivel:</label>
+            <select id="level">
+                <option value="A1">A1 - Principiante</option>
+                <option value="A2">A2 - Básico</option>
+                <option value="B1">B1 - Intermedio</option>
+                <option value="B2">B2 - Intermedio Alto</option>
+                <option value="C1">C1 - Avanzado</option>
+                <option value="C2">C2 - Maestría</option>
+            </select>
+            <label>Idioma:</label>
+            <select id="language">
+                <option value="english">Inglés</option>
+                <option value="frances">Francés</option>
+                <option value="aleman">Alemán</option>
+                <option value="italiano">Italiano</option>
+            </select>
+            <textarea id="content" placeholder="Contenido JSON o texto de la lección" rows="10" required></textarea>
+            <button type="submit" class="btn">Crear Lección</button>
+        </form>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/theme.js"></script>
+<script>
+// Verificar autenticación
+const user = checkAuth();
+if (!user || (user.role !== 'admin' && user.role !== 'teacher')) {
+    if (user && user.role !== 'admin' && user.role !== 'teacher') {
+        alert('No tienes permiso para acceder a esta página');
+        window.location.href = 'dashboard.html';
+    }
+}
+
+document.getElementById("lessonForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const token = localStorage.getItem('speaklexi_token');
+    if (!token) {
+        alert('No autenticado');
+        window.location.href = 'index.html';
+        return;
+    }
+
+    let contentData;
+    try {
+        // Intentar parsear como JSON, si falla usar como texto
+        contentData = JSON.parse(content.value);
+    } catch {
+        // Si no es JSON válido, crear estructura básica
+        contentData = {
+            type: 'text',
+            steps: [
+                { type: 'text', value: content.value }
+            ]
+        };
+    }
+
+    const data = {
+        title: title.value,
+        description: description.value || '',
+        content: contentData,
+        level: level.value,
+        language: language.value
+    };
+
+    try {
+        const res = await fetch("http://localhost:3001/api/admin/create-lesson", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await res.json();
+        if (res.ok) {
+            alert("✅ Lección creada correctamente");
+            document.getElementById("lessonForm").reset();
+        } else {
+            alert("❌ Error: " + (result.error || 'Error al crear lección'));
+        }
+    } catch (err) {
+        console.error(err);
+        alert("❌ Error al crear lección");
+    }
+});
+
+// Función para toggle de tema
+function toggleTheme() {
+    const currentTheme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    if (newTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    } else {
+        document.body.classList.remove('dark-mode');
+    }
+    localStorage.setItem('speaklexi_theme', newTheme);
+}
+
+// Inicializar tema
+if (localStorage.getItem('speaklexi_theme') === 'dark') {
+    document.body.classList.add('dark-mode');
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elegir Nivel - SpeakLexi</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .level-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .level-option {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+        .level-option:hover {
+            border-color: #0ea5e9;
+            transform: translateY(-2px);
+        }
+        .level-option.selected {
+            border-color: #0ea5e9;
+            background: #f0f9ff;
+        }
+        .level-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #0ea5e9;
+            margin-bottom: 10px;
+        }
+        .level-description {
+            color: #666;
+            margin-bottom: 10px;
+        }
+        .level-examples {
+            font-size: 14px;
+            color: #999;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<header class="main-header">
+    <div class="header-content">
+        <h1>🌍 SpeakLexi</h1>
+    </div>
+</header>
+
+<div class="level-container">
+    <div style="text-align: center; margin-bottom: 30px; padding: 20px; background: #f0f9ff; border-radius: 12px; border: 2px solid #0ea5e9;">
+        <h3 style="margin-top: 0; color: #0ea5e9;">¿Cómo quieres comenzar?</h3>
+        <p style="font-size: 16px; margin-bottom: 20px;">Elige tu nivel manualmente o realiza un examen para determinar tu nivel</p>
+        <button onclick="window.location.href='placement_test.html'" class="btn" style="background: #10b981; margin-right: 10px;">
+            📝 Realizar Examen (10 preguntas)
+        </button>
+        <p style="margin: 15px 0; color: #666;">O selecciona tu nivel manualmente:</p>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('A1')">
+        <div class="level-title">A1 - Principiante</div>
+        <div class="level-description">Puedes entender y usar expresiones básicas y frases simples.</div>
+        <div class="level-examples">Ejemplo: "Hello, my name is..."</div>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('A2')">
+        <div class="level-title">A2 - Básico</div>
+        <div class="level-description">Puedes comunicarte en situaciones simples y rutinarias.</div>
+        <div class="level-examples">Ejemplo: "I can describe my family and work."</div>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('B1')">
+        <div class="level-title">B1 - Intermedio</div>
+        <div class="level-description">Puedes manejar la mayoría de situaciones durante un viaje.</div>
+        <div class="level-examples">Ejemplo: "I can understand the main points of clear standard input."</div>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('B2')">
+        <div class="level-title">B2 - Intermedio Alto</div>
+        <div class="level-description">Puedes interactuar con fluidez y espontaneidad con hablantes nativos.</div>
+        <div class="level-examples">Ejemplo: "I can understand complex texts and express ideas clearly."</div>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('C1')">
+        <div class="level-title">C1 - Avanzado</div>
+        <div class="level-description">Puedes usar el idioma de manera flexible y efectiva.</div>
+        <div class="level-examples">Ejemplo: "I can express ideas fluently without searching for expressions."</div>
+    </div>
+    
+    <div class="level-option" onclick="selectLevel('C2')">
+        <div class="level-title">C2 - Maestría</div>
+        <div class="level-description">Puedes entender casi todo con facilidad y expresarte espontáneamente.</div>
+        <div class="level-examples">Ejemplo: "I can understand with ease virtually everything I hear or read."</div>
+    </div>
+    
+    <button id="continue-btn" class="btn" style="width: 100%; margin-top: 20px; display: none;" onclick="saveLevel()">
+        Continuar con este nivel
+    </button>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+const user = checkAuth();
+if (!user) {
+    window.location.href = 'index.html';
+}
+
+let selectedLevel = null;
+
+function selectLevel(level) {
+    selectedLevel = level;
+    document.querySelectorAll('.level-option').forEach(opt => opt.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.getElementById('continue-btn').style.display = 'block';
+}
+
+async function saveLevel() {
+    if (!selectedLevel) {
+        alert('Por favor selecciona un nivel');
+        return;
+    }
+    
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        if (!token) {
+            alert('No autenticado');
+            window.location.href = 'index.html';
+            return;
+        }
+        
+        const userData = JSON.parse(localStorage.getItem('speaklexi_user') || '{}');
+        const language = userData?.lenguaje || 'english';
+        
+        // Guardar nivel
+        const res = await fetch('http://localhost:3001/api/auth/set-level', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ level: selectedLevel, language })
+        });
+        
+        const result = await res.json();
+        if (res.ok) {
+            alert('✅ Nivel guardado correctamente');
+            window.location.href = 'dashboard.html';
+        } else {
+            alert('Error: ' + (result.error || 'Error al guardar nivel'));
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error al guardar nivel');
+    }
+}
+</script>
+
+</body>
+</html>
+

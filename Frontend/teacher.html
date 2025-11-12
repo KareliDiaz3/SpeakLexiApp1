@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profesor - Estadísticas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="main-header">
+    <div class="header-content">
+        <h1>🌍 SpeakLexi</h1>
+        <div class="header-actions">
+            <button onclick="toggleTheme()" class="btn-header" title="Cambiar tema">🌙</button>
+            <button onclick="logout()" class="btn-logout">Cerrar Sesión</button>
+        </div>
+    </div>
+</header>
+
+<div class="dashboard-container">
+    <div class="stats-section">
+        <div class="stat-card">
+            <h3>Total Estudiantes</h3>
+            <p id="total-students">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Lecciones Creadas</h3>
+            <p id="total-lessons">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Completaciones</h3>
+            <p id="total-completions">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Puntuación Promedio</h3>
+            <p id="avg-score">-</p>
+        </div>
+    </div>
+
+    <div class="table-section">
+        <h2>Estadísticas de Estudiantes</h2>
+        <div id="students-stats"></div>
+    </div>
+    
+    <div class="table-section" style="margin-top: 30px;">
+        <h2>Retroalimentación de Estudiantes</h2>
+        <div id="feedback-stats"></div>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/theme.js"></script>
+<script>
+// Verificar autenticación
+const user = checkAuth();
+if (!user || user.role !== 'teacher') {
+    if (user && user.role !== 'teacher') {
+        alert('No tienes permiso para acceder a esta página');
+        window.location.href = 'dashboard.html';
+    }
+}
+
+async function loadTeacherStats() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        
+        // Obtener estadísticas generales
+        const res = await fetch('http://localhost:3001/api/maintenance/stats', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const stats = await res.json();
+        
+        document.getElementById('total-students').textContent = stats.users?.students || 0;
+        document.getElementById('total-lessons').textContent = stats.lessons?.total_lessons || 0;
+        document.getElementById('total-completions').textContent = stats.progress?.total_completions || 0;
+        document.getElementById('avg-score').textContent = Math.round(stats.progress?.avg_score || 0);
+        
+        // Obtener estadísticas de estudiantes
+        const leaderRes = await fetch('http://localhost:3001/api/leaderboard?limit=50', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const students = await leaderRes.json();
+        
+        const container = document.getElementById('students-stats');
+        container.innerHTML = '';
+        
+        if (students.length === 0) {
+            container.innerHTML = '<p>No hay estudiantes registrados aún.</p>';
+            return;
+        }
+        
+        const table = document.createElement('table');
+        table.className = 'stats-table';
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Nombre</th>
+                    <th>Email</th>
+                    <th>Puntuación</th>
+                    <th>Lecciones</th>
+                    <th>Última Actividad</th>
+                </tr>
+            </thead>
+            <tbody id="students-tbody"></tbody>
+        `;
+        container.appendChild(table);
+        
+        const tbody = document.getElementById('students-tbody');
+        students.forEach((student, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${index + 1}</td>
+                <td>${student.name} ${student.lastname || ''}</td>
+                <td>${student.email}</td>
+                <td>${student.total_score || 0}</td>
+                <td>${student.lessons_completed || 0}</td>
+                <td>${student.last_activity ? new Date(student.last_activity).toLocaleDateString() : '-'}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch (err) {
+        console.error('Error cargando estadísticas:', err);
+        alert('Error al cargar estadísticas');
+    }
+}
+
+async function loadFeedback() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch('http://localhost:3001/api/feedback/', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        
+        if (!res.ok) {
+            console.error('Error cargando retroalimentación');
+            return;
+        }
+        
+        const feedbacks = await res.json();
+        const container = document.getElementById('feedback-stats');
+        container.innerHTML = '';
+        
+        if (feedbacks.length === 0) {
+            container.innerHTML = '<p>No hay retroalimentación aún.</p>';
+            return;
+        }
+        
+        const table = document.createElement('table');
+        table.className = 'stats-table';
+        table.innerHTML = `
+            <thead>
+                <tr>
+                    <th>Estudiante</th>
+                    <th>Lección</th>
+                    <th>Comentario</th>
+                    <th>Calificación</th>
+                    <th>Fecha</th>
+                </tr>
+            </thead>
+            <tbody id="feedback-tbody"></tbody>
+        `;
+        container.appendChild(table);
+        
+        const tbody = document.getElementById('feedback-tbody');
+        feedbacks.forEach(f => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${f.name} ${f.lastname || ''}</td>
+                <td>${f.lesson_title || 'N/A'}</td>
+                <td>${f.comment}</td>
+                <td>${'⭐'.repeat(f.rating)}</td>
+                <td>${new Date(f.created_at).toLocaleDateString()}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch (err) {
+        console.error('Error cargando retroalimentación:', err);
+    }
+}
+
+// Cargar estadísticas al iniciar
+if (user && user.role === 'teacher') {
+    loadTeacherStats();
+    loadFeedback();
+}
+
+// Función para toggle de tema
+function toggleTheme() {
+    const currentTheme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    if (newTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    } else {
+        document.body.classList.remove('dark-mode');
+    }
+    localStorage.setItem('speaklexi_theme', newTheme);
+}
+
+// Inicializar tema
+if (localStorage.getItem('speaklexi_theme') === 'dark') {
+    document.body.classList.add('dark-mode');
+}
+</script>
+
+</body>
+</html>

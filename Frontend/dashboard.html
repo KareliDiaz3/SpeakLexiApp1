@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeakLexi - Dashboard</title>
+  <style>
+    /* --- (Tu CSS original intacto) --- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #67d1f8, #91f3a3);
+      min-height: 100vh;
+      color: #1c2a39;
+      transition: background 300ms ease, color 300ms ease;
+    }
+
+    /* Dark mode */
+    body.dark-mode {
+      background: linear-gradient(135deg, #0f1720, #2b2f36);
+      color: #dbeafe;
+    }
+
+    header.main-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background-color: #ffffffcc;
+      backdrop-filter: blur(8px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 40px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      z-index: 100;
+      transition: background-color 300ms ease;
+    }
+
+    body.dark-mode header.main-header {
+      background-color: rgba(10, 10, 12, 0.75);
+    }
+
+    header h1 { font-weight: 700; color: #2196f3; font-size: 1.5em; }
+    .header-buttons { display: flex; align-items: center; gap: 12px; }
+    .btn-header, .btn-logout {
+      background: none; border: none; cursor: pointer;
+      font-size: 1em; transition: all 0.3s ease;
+    }
+    .btn-header:hover { color: #2196f3; transform: translateY(-2px); }
+    .btn-logout {
+      background-color: #ff4d4d; color: #fff;
+      padding: 8px 14px; border-radius: 8px; font-weight: 500;
+    }
+    .btn-logout:hover { background-color: #e13e3e; }
+
+    .dashboard-wrapper { padding-top: 100px; display: flex; justify-content: center; }
+    .dashboard-container { width: 90%; max-width: 1200px; display: flex; flex-direction: column; gap: 40px; }
+    section { background: #ffffffee; border-radius: 20px; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1); padding: 30px; transition: background 300ms ease, color 300ms ease; }
+    body.dark-mode section { background: rgba(20,20,24,0.7); }
+
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    h2 { font-size: 1.5em; color: #1b3c59; border-left: 5px solid #2196f3; padding-left: 10px; }
+
+    .rewards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+    .reward-card { background: #fff; border-radius: 15px; padding: 20px; text-align: center; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); transition: transform 0.2s ease; }
+    .reward-card:hover { transform: translateY(-5px); }
+    .reward-icon { font-size: 2em; margin-bottom: 10px; }
+    .highlight-reward { border: 2px solid #2196f3; }
+
+    .stats-section { display: flex; flex-wrap: wrap; gap: 20px; }
+    .stat-card { flex: 1 1 250px; background: #fff; border-radius: 15px; padding: 20px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 10px; transition: transform 0.2s ease; }
+    .stat-card:hover { transform: translateY(-5px); }
+    .stat-icon { font-size: 1.8em; }
+
+    .lessons-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+    .lesson-card { background: #fff; border-radius: 15px; padding: 20px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .lesson-card:hover { transform: translateY(-8px); box-shadow: 0 10px 18px rgba(0, 0, 0, 0.15); }
+    .lesson-card h3 { font-size: 1.2em; margin-bottom: 10px; color: #1b3c59; }
+    .lesson-card button { width: 100%; background-color: #2196f3; color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: background-color 0.3s; }
+    .lesson-card button:hover { background-color: #1976d2; }
+
+    .leaderboard-list { display: flex; flex-direction: column; gap: 12px; }
+    .leaderboard-item { background: #fff; border-radius: 12px; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08); font-size: 1em; }
+    .leaderboard-item .rank { font-weight: bold; }
+    .leaderboard-item.top-three { background: #fff7e6; border: 2px solid gold; }
+
+    .btn-refresh { background-color: #2196f3; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: background-color 0.3s; }
+    .btn-refresh:hover { background-color: #1976d2; }
+
+    @media (max-width: 768px) { .stats-section { flex-direction: column; } }
+
+    /* --- Modal / Screen for lessons (fade) --- */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 250;
+      background: rgba(0,0,0,0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms ease;
+    }
+    .screen.show { opacity: 1; pointer-events: auto; }
+
+    .screen-inner {
+      background: #fff;
+      border-radius: 16px;
+      width: 94%;
+      max-width: 720px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      transform: translateY(8px);
+      transition: transform 300ms ease, opacity 300ms ease;
+      opacity: 0;
+    }
+    .screen.show .screen-inner { transform: translateY(0); opacity: 1; }
+    body.dark-mode .screen-inner { background: #1f2937; color: #e6eef8; }
+
+    .question-number {
+      font-size: 0.95rem;
+      color: #666;
+      margin-bottom: 6px;
+    }
+    .question-text {
+      font-size: 1.15rem;
+      color: #123;
+      margin-bottom: 12px;
+    }
+
+    .option-btn {
+      display: block; width: 100%; background: #f0f0f0; border: none;
+      padding: 12px; margin: 8px 0; border-radius: 8px; cursor: pointer;
+      transition: background 0.18s, transform 0.12s;
+      text-align: left;
+    }
+    .option-btn:hover { background: #e6f0ff; transform: translateY(-2px); }
+    .option-btn.correct { background: #dff7df; border: 1px solid #80d880; }
+    .option-btn.wrong { background: #ffdfe0; border: 1px solid #ff9b9b; }
+
+    .controls { display:flex; justify-content: space-between; gap: 12px; margin-top: 14px; align-items:center; }
+    .btn-ghost { background: none; border: 1px solid #ddd; padding: 8px 12px; border-radius: 8px; cursor:pointer; }
+    .btn-primary { background:#2196f3; color:white; border:none; padding:10px 14px; border-radius:8px; cursor:pointer; }
+
+    .result-box { text-align:center; padding:18px; }
+    .big-score { font-size:2rem; font-weight:700; color:#1b3c59; }
+    .small-meta { margin-top:8px; color:#666; }
+
+    /* feedback badges */
+    .reward-emoji { font-size: 2.2rem; margin-top: 8px; display:block; }
+
+    /* Footer redes */
+    footer.site-footer {
+      margin-top: 30px;
+      padding: 20px;
+      text-align: center;
+      color: #0b2140;
+    }
+    footer.site-footer a { margin: 0 8px; color: #0b2140; text-decoration: none; font-weight:600; }
+    body.dark-mode footer.site-footer { color: #cfe8ff; }
+  </style>
+</head>
+
+<body>
+  <header class="main-header">
+    <h1>🌍 SpeakLexi</h1>
+    <div class="header-buttons">
+      <button id="themeBtn" onclick="toggleTheme()" class="btn-header" title="Cambiar tema">🌙</button>
+      <button id="langBtn" onclick="cycleLanguage()" class="btn-header">🌐 Cambiar Idioma</button>
+      <button onclick="window.location.href='profile.html'" class="btn-header">👤 Perfil</button>
+      <button onclick="logout()" class="btn-logout">Cerrar Sesión</button>
+    </div>
+  </header>
+
+  <div class="dashboard-wrapper">
+    <div class="dashboard-container">
+      <section class="welcome-section"><h2 id="welcome-message">¡Hola, Bienvenido!</h2></section>
+
+      <section class="rewards-section">
+        <div class="section-header"><h2 id="rewardsTitle">🎁 Recompensas</h2></div>
+        <div class="rewards-grid">
+          <div class="reward-card"><div class="reward-icon">💰</div><h3 id="pointsTitle">Puntos</h3><p id="total-points-display">0</p></div>
+          <div class="reward-card"><div class="reward-icon">💚</div><h3 id="heartsTitle">Corazones</h3><p id="hearts-display">30</p></div>
+          <div class="reward-card highlight-reward"><div class="reward-icon">🔥</div><h3 id="streakTitle">Racha</h3><p id="streak-display">0 días</p></div>
+        </div>
+      </section>
+
+      <section class="stats-section">
+        <div class="stat-card"><div class="stat-icon">🏆</div><div><h3 id="posTitle">Mi Posición</h3><p id="my-position">-</p></div></div>
+        <div class="stat-card"><div class="stat-icon">📊</div><div><h3 id="totalScoreTitle">Puntuación Total</h3><p id="total-score">0</p></div></div>
+        <div class="stat-card"><div class="stat-icon">✅</div><div><h3 id="lessonsTitle">Lecciones Completadas</h3><p id="lessons-completed">0</p></div></div>
+      </section>
+
+      <section class="lessons-container">
+        <div class="section-header"><h2 id="lessonsHeader">📚 Mis Lecciones</h2><p id="current-language">Idioma: Inglés</p></div>
+        <div id="lessons" class="lessons-grid">
+          <!-- Cuatro tarjetas, una por idioma -->
+          <div class="lesson-card" id="card-italian">
+            <h3 id="card-italian-title">🇮🇹 Italiano — Lección</h3>
+            <p id="card-italian-desc">Vocabulario y frases básicas en italiano.</p>
+            <button id="btn-italian" onclick="startLesson('italian')">Comenzar</button>
+          </div>
+          <div class="lesson-card" id="card-german">
+            <h3 id="card-german-title">🇩🇪 Alemán — Lección</h3>
+            <p id="card-german-desc">Saludos y presentación en alemán.</p>
+            <button id="btn-german" onclick="startLesson('german')">Comenzar</button>
+          </div>
+          <div class="lesson-card" id="card-french">
+            <h3 id="card-french-title">🇫🇷 Francés — Lección</h3>
+            <p id="card-french-desc">Frases comunes en francés.</p>
+            <button id="btn-french" onclick="startLesson('french')">Comenzar</button>
+          </div>
+          <div class="lesson-card" id="card-english">
+            <h3 id="card-english-title">🇬🇧 Inglés — Lección</h3>
+            <p id="card-english-desc">Vocabulario, gramática y comprensión en inglés.</p>
+            <button id="btn-english" onclick="startLesson('english')">Comenzar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="leaderboard-section">
+        <div class="section-header">
+          <h2>🏆 Tabla de Clasificación</h2>
+          <button class="btn-refresh" onclick="renderLeaderboard()">🔄 Actualizar</button>
+        </div>
+        <div id="leaderboard" class="leaderboard-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- SCREEN de Lección (oculto por defecto) -->
+  <div id="lessonScreen" class="screen" aria-hidden="true">
+    <div class="screen-inner" role="dialog" aria-modal="true">
+      <div id="lessonContent">
+        <!-- Aquí se inyecta la pregunta actual -->
+        <div id="qHeader" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <div id="qLang" style="font-weight:700;"></div>
+            <div class="question-number" id="qNumber"></div>
+          </div>
+          <div>
+            <button class="btn-ghost" id="exitLessonBtn" onclick="confirmExit()">Salir</button>
+          </div>
+        </div>
+
+        <div class="question-text" id="qText"></div>
+
+        <div id="optionsArea"></div>
+
+        <div class="controls">
+          <div id="feedbackMsg" style="min-height:22px;color:#333"></div>
+          <div style="display:flex; gap:8px;">
+            <button id="nextBtn" class="btn-primary" onclick="nextQuestion()" disabled>Siguiente ➡️</button>
+            <button id="skipBtn" class="btn-ghost" onclick="skipQuestion()">Omitir</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultado -->
+      <div id="resultContent" style="display:none;">
+        <div class="result-box">
+          <div class="big-score" id="finalScore">0 / 0</div>
+          <div class="small-meta" id="finalMeta"></div>
+          <div class="reward-emoji" id="finalEmoji"></div>
+          <div style="margin-top:10px;">
+            <button class="btn-primary" onclick="finishAndReturn()">Volver al Dashboard 🏠</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer con redes -->
+  <footer class="site-footer">
+    <div>🔗 Síguenos en: 
+      <a href="#" aria-label="Instagram SpeakLexi">Instagram</a> · 
+      <a href="#" aria-label="TikTok SpeakLexi">TikTok</a> · 
+      <a href="#" aria-label="X SpeakLexi">X</a>
+    </div>
+    <div style="margin-top:8px; font-size:0.9rem; color:#555;">© SpeakLexi · Hecho con ❤️</div>
+  </footer>
+
+  <script>
+    /***********************
+     * Estado inicial y utilidades
+     ***********************/
+    const STATE_KEY = 'speaklexi_state_v2';
+    const LB_KEY = 'speaklexi_leaderboard_v2';
+    const USER_KEY = 'speaklexi_user_v2';
+    const THEME_KEY = 'speaklexi_theme_v2';
+    const LANG_KEY = 'speaklexi_lang_v2';
+
+    // valores por defecto
+    let state = {
+      points: 0,
+      hearts: 30,             // empezamos con 30 corazones
+      streak: 0,
+      lessonsCompleted: 0
+    };
+
+    // nombre de usuario (intento cargar de localStorage, si no usar default)
+    let currentUser = (localStorage.getItem(USER_KEY) ? JSON.parse(localStorage.getItem(USER_KEY)).name : null) || 'Kareli';
+
+    // cargar estado guardado
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATE_KEY));
+      if (saved) state = {...state, ...saved};
+    } catch(e){ /* ignore */ }
+
+    // render inicial dashboard
+    const pointsDisplay = document.getElementById('total-points-display');
+    const heartsDisplay = document.getElementById('hearts-display');
+    const streakDisplay = document.getElementById('streak-display');
+    const lessonsCompletedDisplay = document.getElementById('lessons-completed');
+    const myPositionEl = document.getElementById('my-position');
+    const totalScoreEl = document.getElementById('total-score');
+
+    function syncDashboard() {
+      pointsDisplay.textContent = state.points;
+      heartsDisplay.textContent = state.hearts;
+      streakDisplay.textContent = state.streak + ' días';
+      lessonsCompletedDisplay.textContent = state.lessonsCompleted;
+      if (totalScoreEl) totalScoreEl.textContent = state.points;
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    }
+    syncDashboard();
+
+    /***********************
+     * Leaderboard (persistente local)
+     ***********************/
+    function seedLeaderboardIfEmpty() {
+      try {
+        const lb = JSON.parse(localStorage.getItem(LB_KEY));
+        if (!lb || !Array.isArray(lb) || lb.length === 0) {
+          const sample = [
+            { name: 'María González', points: 2450, lessons_completed: 18 },
+            { name: 'Carlos Rodríguez', points: 2200, lessons_completed: 16 },
+            { name: 'Ana Martínez', points: 1980, lessons_completed: 14 }
+          ];
+          localStorage.setItem(LB_KEY, JSON.stringify(sample));
+        }
+      } catch(e) {
+        const sample = [
+          { name: 'María González', points: 2450, lessons_completed: 18 },
+          { name: 'Carlos Rodríguez', points: 2200, lessons_completed: 16 },
+          { name: 'Ana Martínez', points: 1980, lessons_completed: 14 }
+        ];
+        localStorage.setItem(LB_KEY, JSON.stringify(sample));
+      }
+    }
+
+    function renderLeaderboard() {
+      seedLeaderboardIfEmpty();
+      const lb = JSON.parse(localStorage.getItem(LB_KEY)) || [];
+      // añadir o actualizar usuario actual
+      const idx = lb.findIndex(u => u.name === currentUser);
+      if (idx === -1) {
+        lb.push({ name: currentUser, points: state.points, lessons_completed: state.lessonsCompleted });
+      } else {
+        lb[idx].points = state.points;
+        lb[idx].lessons_completed = state.lessonsCompleted;
+      }
+      // ordenar desc por points
+      lb.sort((a,b) => b.points - a.points);
+      // salvar
+      localStorage.setItem(LB_KEY, JSON.stringify(lb));
+      // renderizar top 10
+      const container = document.getElementById('leaderboard');
+      container.innerHTML = '';
+      lb.slice(0, 10).forEach((user, i) => {
+        const rank = i + 1;
+        const item = document.createElement('div');
+        item.className = 'leaderboard-item' + (rank <= 3 ? ' top-three' : '');
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}.`;
+        item.innerHTML = `<span class="rank">${medal}</span><span>${user.name}</span><span>${user.points} pts</span><span>${user.lessons_completed} lecciones</span>`;
+        container.appendChild(item);
+      });
+      // actualizar mi posición si existe
+      const myIndex = lb.findIndex(u => u.name === currentUser);
+      if (myIndex !== -1) {
+        myPositionEl.textContent = `#${myIndex + 1}`;
+      } else {
+        myPositionEl.textContent = '-';
+      }
+    }
+    renderLeaderboard();
+
+    /***********************
+     * Datos de las lecciones (tus preguntas)
+     ***********************/
+    const lessonsData = {
+      italian: {
+        langLabel: 'Italiano 🇮🇹',
+        questions: [
+          { q: '¿Cómo se dice “Hola” en italiano?', options: ['Salut','Hallo','Ciao'], correct: 2 },
+          { q: '¿Cómo se pregunta “¿Cómo te llamas?”?', options: ['Wie heißt du?','Come ti chiami?','Comment tu t’appelles ?'], correct: 1 },
+          { q: '“Me llamo Ana” se dice:', options: ['Mi chiamo Ana','Je m’appelle Ana','Ich heiße Ana'], correct: 0 },
+          { q: '“Soy de México” en italiano es:', options: ['Je suis du Mexique','Sono del Messico','Ich komme aus Mexiko'], correct: 1 },
+          { q: '¿Qué significa “Piacere”?', options: ['Mucho gusto','Gracias','Hasta luego'], correct: 0 },
+          { q: '¿Cómo se dice "Gracias" en italiano?', options: ['Grazie','Merci','Danke'], correct: 0 }
+        ]
+      },
+      german: {
+        langLabel: 'Alemán 🇩🇪',
+        questions: [
+          { q: '¿Cómo se dice “Buenos días”?', options: ['Guten Morgen','Buongiorno','Bonjour'], correct: 0 },
+          { q: '“Ich heiße Kareli” significa:', options: ['Me llamo Kareli','Soy Kareli','Vivo en México'], correct: 0 },
+          { q: '¿Cómo preguntas “¿De dónde eres?”?', options: ['Woher kommst du?','Di dove sei?','Tu es d’où ?'], correct: 0 },
+          { q: '“Ich komme aus Mexiko” quiere decir:', options: ['Estoy en México','Soy de México','Trabajo en México'], correct: 1 },
+          { q: '¿Qué significa “Auf Wiedersehen”?', options: ['Adiós','Hola','Buenas tardes'], correct: 0 },
+          { q: '¿Cómo se dice “Gracias” en alemán?', options: ['Danke','Merci','Grazie'], correct: 0 }
+        ]
+      },
+      french: {
+        langLabel: 'Francés 🇫🇷',
+        questions: [
+          { q: '“Hola” en francés es:', options: ['Bonjour','Buongiorno','Guten Tag'], correct: 0 },
+          { q: '¿Cómo se dice “¿Cómo te llamas?”?', options: ['Comment tu t’appelles ?','Come ti chiami ?','Wie heißt du ?'], correct: 0 },
+          { q: '“Je m’appelle Lucas” significa:', options: ['Me llamo Lucas','Soy Lucas','Vivo en Francia'], correct: 0 },
+          { q: '¿Cómo se dice “Soy de México”?', options: ['Je suis du Mexique','Sono del Messico','Ich komme aus Mexiko'], correct: 0 },
+          { q: '“Enchanté” se usa para:', options: ['Decir ‘Mucho gusto’','Decir ‘Gracias’','Decir ‘Hasta luego’'], correct: 0 },
+          { q: '¿Cómo dices "Gracias" en francés?', options: ['Merci','Grazie','Danke'], correct: 0 }
+        ]
+      },
+      english: {
+        langLabel: 'Inglés 🇬🇧',
+        questions: [
+          { q: "What's the opposite of hot?", options: ['Warm','Cold','Cool'], correct: 1 },
+          { q: 'Choose the correct word: "I have a ____ car."', options: ['red small','small red','redly small'], correct: 1 },
+          { q: 'Which one means feliz?', options: ['Angry','Happy','Sad'], correct: 1 },
+          { q: '“To eat” means:', options: ['Dormir','Comer','Beber'], correct: 1 },
+          { q: 'Choose the correct sentence:', options: ['She is my friend.','She are my friend.','She am my friend.'], correct: 0 },
+          { q: "What's the plural of child?", options: ['Childs','Children','Childes'], correct: 1 },
+          { q: 'Complete: "I ____ to school every day."', options: ['go','goes','going'], correct: 0 },
+          { q: 'Choose the correct option: "They ____ not at home."', options: ['is','are','be'], correct: 1 },
+          { q: 'Where does Sarah live? (Lee el texto en la lección)', options: ['Paris','London','New York'], correct: 1 },
+          { q: "What does she do?", options: ["She's a doctor.","She's a teacher.","She's a student."], correct: 1 },
+          { q: '“Good morning! How are you today?” What does the person probably mean?', options: ['They are greeting someone.','They are saying goodbye.','They are asking for help.'], correct: 0 },
+          { q: 'In the UK, people often say "How do you do?" when:', options: ['Saying goodbye','Meeting someone for the first time','Asking how someone feels'], correct: 1 }
+        ]
+      }
+    };
+
+    /***********************
+     * Variables para la lección actual
+     ***********************/
+    let currentLesson = null;
+    let currentIndex = 0;
+    let currentScore = 0;
+    let mistakes = 0;
+    let answered = false;
+    const POINTS_PER_CORRECT = 10;
+
+    // elementos de la UI
+    const lessonScreen = document.getElementById('lessonScreen');
+    const qLang = document.getElementById('qLang');
+    const qNumber = document.getElementById('qNumber');
+    const qText = document.getElementById('qText');
+    const optionsArea = document.getElementById('optionsArea');
+    const nextBtn = document.getElementById('nextBtn');
+    const feedbackMsg = document.getElementById('feedbackMsg');
+    const resultContent = document.getElementById('resultContent');
+    const lessonContent = document.getElementById('lessonContent');
+    const finalScore = document.getElementById('finalScore');
+    const finalMeta = document.getElementById('finalMeta');
+    const finalEmoji = document.getElementById('finalEmoji');
+
+    /***********************
+     * Tema (modo oscuro) y idioma visual
+     ***********************/
+    // cargar tema guardado
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'dark') document.body.classList.add('dark-mode');
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-mode');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      // actualizar texto del botón
+      document.getElementById('themeBtn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    // idioma visual (para el badge "Idioma: ...")
+    const LANGS = ['english','italian','german','french'];
+    let currentUILang = localStorage.getItem(LANG_KEY) || 'english';
+
+    function cycleLanguage() {
+      // ciclar entre los languages
+      const idx = LANGS.indexOf(currentUILang);
+      currentUILang = LANGS[(idx + 1) % LANGS.length];
+      localStorage.setItem(LANG_KEY, currentUILang);
+      applyUILanguage();
+    }
+
+    function applyUILanguage() {
+      // actualizar badge y texto de tarjetas de lección (solo visual)
+      const map = {
+        english: { label: 'Inglés', cardNames: { italian: 'Italiano', german: 'Alemán', french: 'Francés', english: 'Inglés' } },
+        italian: { label: 'Italiano', cardNames: { italian: 'Italiano', german: 'Tedesco', french: 'Francese', english: 'Inglese' } },
+        german: { label: 'Alemán', cardNames: { italian: 'Italianisch', german: 'Deutsch', french: 'Französisch', english: 'Englisch' } },
+        french: { label: 'Francés', cardNames: { italian: 'Italien', german: 'Allemand', french: 'Français', english: 'Anglais' } }
+      };
+      const info = map[currentUILang] || map.english;
+      document.getElementById('current-language').textContent = `Idioma: ${info.label}`;
+      // actualizar títulos de tarjetas (mantener emojis)
+      document.getElementById('card-italian-title').textContent = `🇮🇹 ${info.cardNames.italian} — Lección`;
+      document.getElementById('card-german-title').textContent = `🇩🇪 ${info.cardNames.german} — Lección`;
+      document.getElementById('card-french-title').textContent = `🇫🇷 ${info.cardNames.french} — Lección`;
+      document.getElementById('card-english-title').textContent = `🇬🇧 ${info.cardNames.english} — Lección`;
+      // botón de cambiar idioma muestra el idioma actual
+      document.getElementById('langBtn').textContent = `🌐 ${info.label}`;
+    }
+    applyUILanguage();
+
+    /***********************
+     * Funciones de la lección
+     ***********************/
+    function startLesson(key) {
+      if (state.hearts <= 0) {
+        alert('😢 Te quedaste sin corazones. Espera un poco o repite lecciones anteriores para recuperar corazones.');
+        return;
+      }
+      currentLesson = lessonsData[key];
+      if (!currentLesson) return;
+      currentIndex = 0;
+      currentScore = 0;
+      mistakes = 0;
+      answered = false;
+      qLang.textContent = currentLesson.langLabel;
+      showLessonScreen();
+      renderQuestion();
+    }
+
+    function showLessonScreen() {
+      lessonScreen.classList.add('show');
+      lessonScreen.setAttribute('aria-hidden', 'false');
+      resultContent.style.display = 'none';
+      lessonContent.style.display = 'block';
+      feedbackMsg.textContent = '';
+      nextBtn.disabled = true;
+    }
+
+    function hideLessonScreen() {
+      lessonScreen.classList.remove('show');
+      lessonScreen.setAttribute('aria-hidden', 'true');
+    }
+
+    function renderQuestion() {
+      const q = currentLesson.questions[currentIndex];
+      qNumber.textContent = `Pregunta ${currentIndex + 1} de ${currentLesson.questions.length}`;
+      qText.textContent = q.q;
+      optionsArea.innerHTML = '';
+      feedbackMsg.textContent = '';
+      nextBtn.disabled = true;
+      answered = false;
+
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `${String.fromCharCode(97 + i)}) ${opt}`;
+        btn.onclick = () => selectOption(i, q.correct, btn);
+        optionsArea.appendChild(btn);
+      });
+    }
+
+    function selectOption(selected, correct, btnElem) {
+      if (answered) return;
+      answered = true;
+      const allBtns = Array.from(optionsArea.querySelectorAll('.option-btn'));
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === correct) b.classList.add('correct');
+        if (idx === selected && idx !== correct) b.classList.add('wrong');
+      });
+
+      if (selected === correct) {
+        currentScore++;
+        feedbackMsg.textContent = '✅ Correcto';
+      } else {
+        mistakes++;
+        feedbackMsg.textContent = '❌ Incorrecto';
+        state.hearts = Math.max(0, state.hearts - 1);
+        syncDashboard();
+        if (state.hearts === 0) {
+          // bloquear botones de comenzar nuevas lecciones
+          disableStartButtons(true);
+        }
+      }
+
+      nextBtn.disabled = false;
+    }
+
+    function nextQuestion() {
+      if (!answered) {
+        // consideración: si pasa sin responder, lo tratamos como fallo
+        mistakes++;
+        state.hearts = Math.max(0, state.hearts - 1);
+        syncDashboard();
+        if (state.hearts === 0) disableStartButtons(true);
+      }
+
+      currentIndex++;
+      if (currentIndex < currentLesson.questions.length) {
+        renderQuestion();
+      } else {
+        finishLesson();
+      }
+    }
+
+    function skipQuestion() {
+      if (!answered) {
+        mistakes++;
+        state.hearts = Math.max(0, state.hearts - 1);
+        syncDashboard();
+        answered = true;
+        if (state.hearts === 0) disableStartButtons(true);
+      }
+      nextBtn.disabled = false;
+      nextQuestion();
+    }
+
+    function finishLesson() {
+      const correctCount = currentScore;
+      const totalQuestions = currentLesson.questions.length;
+      const gainedPoints = correctCount * POINTS_PER_CORRECT;
+      // actualizar estado general
+      state.points += gainedPoints;
+      if (mistakes === 0) {
+        state.streak += 1;
+      } else {
+        state.streak = 0;
+      }
+      state.lessonsCompleted = (state.lessonsCompleted || 0) + 1;
+      syncDashboard();
+
+      // actualizar leaderboard con puntuación actual
+      updateLeaderboard(currentUser, state.points, state.lessonsCompleted);
+
+      // mostrar resultado
+      lessonContent.style.display = 'none';
+      resultContent.style.display = 'block';
+
+      finalScore.textContent = `${gainedPoints} pts — ${correctCount} / ${totalQuestions} correctos`;
+      finalMeta.textContent = `Corazones: ${state.hearts}   •   Racha: ${state.streak} días   •   Total puntos: ${state.points}`;
+
+      const percent = (correctCount / totalQuestions) * 100;
+      let emoji = '🥉';
+      let message = 'Buen intento';
+      if (percent >= 90) { emoji = '🏆 🥇'; message = '¡Perfecto! Oro'; }
+      else if (percent >= 70) { emoji = '🥈'; message = '¡Muy bien! Plata'; }
+      else if (percent >= 40) { emoji = '🥉'; message = 'Sigue practicando'; }
+      else { emoji = '✨'; message = '¡Anímate a repetir!'; }
+
+      finalEmoji.textContent = `${emoji} ${message}`;
+      // actualizar tabla
+      renderLeaderboard();
+      // deshabilitar iniciar si corazones 0
+      if (state.hearts === 0) disableStartButtons(true);
+    }
+
+    function finishAndReturn() {
+      hideLessonScreen();
+    }
+
+    function confirmExit() {
+      const leave = confirm('¿Deseas salir de la lección? Se perderá el progreso actual de esta lección.');
+      if (leave) hideLessonScreen();
+    }
+
+    // Enter para siguiente
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !nextBtn.disabled && lessonScreen.classList.contains('show')) {
+        nextQuestion();
+      }
+    });
+
+    /***********************
+     * Funciones auxiliares: leaderboard, bloqueo botones, logout
+     ***********************/
+    function updateLeaderboard(name, points, lessonsCompleted) {
+      seedLeaderboardIfEmpty();
+      const lb = JSON.parse(localStorage.getItem(LB_KEY)) || [];
+      const idx = lb.findIndex(u => u.name === name);
+      if (idx === -1) {
+        lb.push({ name, points, lessons_completed: lessonsCompleted });
+      } else {
+        lb[idx].points = points;
+        lb[idx].lessons_completed = lessonsCompleted;
+      }
+      lb.sort((a,b) => b.points - a.points);
+      localStorage.setItem(LB_KEY, JSON.stringify(lb));
+    }
+
+    function disableStartButtons(disable) {
+      document.querySelectorAll('#lessons button').forEach(btn => {
+        btn.disabled = disable;
+        btn.style.opacity = disable ? '0.5' : '1';
+        btn.title = disable ? 'No tienes corazones suficientes para empezar una nueva lección' : '';
+      });
+    }
+
+    function logout() {
+      if (confirm('¿Deseas cerrar sesión?')) {
+        // opcional: no borramos todo el estado; sólo redirigimos
+        window.location.href = 'index.html';
+      }
+    }
+
+    /***********************
+     * Inicialización: seed leaderboard, aplicar tema/idioma, bloquear botones si hearts=0
+     ***********************/
+    seedLeaderboardIfEmpty();
+    renderLeaderboard();
+    // bloquear inicio de lección si hearts == 0
+    if (state.hearts === 0) disableStartButtons(true);
+
+    // guardar usuario básico si no existe (para leaderboard)
+    if (!localStorage.getItem(USER_KEY)) {
+      localStorage.setItem(USER_KEY, JSON.stringify({ name: currentUser }));
+    }
+
+    /***********************
+     * Funciones extra: seedLeaderboardIfEmpty está arriba
+     ***********************/
+    // Ya implementada antes en el código
+
+    /***********************
+     * Fin del script
+     ***********************/
+  </script>
+</body>
+</html>
+
+

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Nivel - SpeakLexi</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .question-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .question-number {
+            color: #0ea5e9;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .question-text {
+            font-size: 18px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+        .option-btn:hover {
+            border-color: #0ea5e9;
+            background: #f0f9ff;
+        }
+        .option-btn.selected {
+            border-color: #0ea5e9;
+            background: #0ea5e9;
+            color: white;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #0ea5e9;
+            transition: width 0.3s;
+        }
+        .result-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .result-content {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            max-width: 500px;
+            text-align: center;
+        }
+        .result-level {
+            font-size: 48px;
+            font-weight: bold;
+            color: #0ea5e9;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<header class="main-header">
+    <div class="header-content">
+        <h1>🌍 SpeakLexi</h1>
+        <button onclick="skipTest()" class="btn-header" style="background: #6b7280;">⏭️ Saltar Examen</button>
+    </div>
+</header>
+
+<div class="test-container">
+    <div style="text-align: center; margin-bottom: 30px;">
+        <h2 style="color: #333; margin-bottom: 10px;">Examen de Nivel 📝</h2>
+        <p id="progress-text" style="color: #666;">Pregunta 1 de 10</p>
+    </div>
+    
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width: 10%"></div>
+    </div>
+    
+    <div id="questions-container"></div>
+    
+    <div style="text-align: center; margin-top: 20px;">
+        <button id="next-btn" class="btn" style="display: none;" onclick="nextQuestion()">Siguiente</button>
+        <button id="submit-btn" class="btn" style="display: none; background: #10b981;" onclick="submitTest()">Finalizar Examen</button>
+    </div>
+</div>
+
+<div class="result-modal" id="result-modal">
+    <div class="result-content">
+        <h2>¡Examen Completado! 🎉</h2>
+        <div class="result-level" id="result-level">-</div>
+        <p id="result-score"></p>
+        <p id="result-description"></p>
+        <button class="btn" onclick="goToDashboard()" style="margin-top: 20px;">Continuar al Dashboard</button>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script>
+const API = 'http://localhost:3001/api/placement';
+let questions = [];
+let currentQuestion = 0;
+let answers = [];
+let testResult = null;
+
+// Verificar autenticación
+const user = checkAuth();
+if (!user) {
+    window.location.href = 'index.html';
+}
+
+// Cargar preguntas
+async function loadQuestions() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch(`${API}/questions`, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        questions = data.questions;
+        renderQuestion();
+    } catch (err) {
+        console.error(err);
+        alert('Error al cargar preguntas');
+    }
+}
+
+function renderQuestion() {
+    if (currentQuestion >= questions.length) {
+        submitTest();
+        return;
+    }
+    
+    const q = questions[currentQuestion];
+    const container = document.getElementById('questions-container');
+    container.innerHTML = `
+        <div class="question-card">
+            <div class="question-number">Pregunta ${currentQuestion + 1} de ${questions.length}</div>
+            <div class="question-text">${q.question}</div>
+            <div class="options">
+                ${q.options.map((opt, idx) => `
+                    <button class="option-btn" onclick="selectOption(${idx})" data-option="${idx}">
+                        ${opt}
+                    </button>
+                `).join('')}
+            </div>
+        </div>
+    `;
+    
+    // Si ya hay respuesta seleccionada, marcarla
+    if (answers[currentQuestion] !== undefined) {
+        document.querySelector(`[data-option="${answers[currentQuestion]}"]`).classList.add('selected');
+    }
+    
+    updateProgress();
+    updateButtons();
+}
+
+function selectOption(idx) {
+    // Remover selección anterior
+    document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+    // Marcar nueva selección
+    document.querySelector(`[data-option="${idx}"]`).classList.add('selected');
+    answers[currentQuestion] = idx;
+    updateButtons();
+}
+
+function updateProgress() {
+    const progress = ((currentQuestion + 1) / questions.length) * 100;
+    document.getElementById('progress-fill').style.width = progress + '%';
+    document.getElementById('progress-text').textContent = `Pregunta ${currentQuestion + 1} de ${questions.length}`;
+}
+
+function updateButtons() {
+    const nextBtn = document.getElementById('next-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    
+    if (answers[currentQuestion] !== undefined) {
+        if (currentQuestion < questions.length - 1) {
+            nextBtn.style.display = 'block';
+            submitBtn.style.display = 'none';
+        } else {
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'block';
+        }
+    } else {
+        nextBtn.style.display = 'none';
+        submitBtn.style.display = 'none';
+    }
+}
+
+function nextQuestion() {
+    if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+    }
+}
+
+async function submitTest() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch(`${API}/submit`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ answers })
+        });
+        
+        testResult = await res.json();
+        showResult();
+    } catch (err) {
+        console.error(err);
+        alert('Error al enviar examen');
+    }
+}
+
+function showResult() {
+    const levelNames = {
+        'A1': 'Principiante',
+        'A2': 'Básico',
+        'B1': 'Intermedio',
+        'B2': 'Intermedio Alto',
+        'C1': 'Avanzado',
+        'C2': 'Maestría'
+    };
+    
+    document.getElementById('result-level').textContent = testResult.level;
+    document.getElementById('result-score').textContent = 
+        `Puntuación: ${testResult.score} de ${testResult.total} (${Math.round(testResult.percentage)}%)`;
+    document.getElementById('result-description').textContent = 
+        `Tu nivel es: ${levelNames[testResult.level] || testResult.level}`;
+    document.getElementById('result-modal').style.display = 'flex';
+}
+
+function goToDashboard() {
+    // Actualizar el usuario en localStorage con el nivel
+    const user = JSON.parse(localStorage.getItem('speaklexi_user') || '{}');
+    user.level = testResult.level;
+    localStorage.setItem('speaklexi_user', JSON.stringify(user));
+    window.location.href = 'dashboard.html';
+}
+
+async function skipTest() {
+    if (confirm('¿Estás seguro de que quieres saltar el examen? Puedes elegir tu nivel manualmente.')) {
+        // Mostrar modal para elegir nivel
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 10000; display: flex; align-items: center; justify-content: center;';
+        modal.innerHTML = `
+            <div style="background: white; padding: 40px; border-radius: 16px; max-width: 500px; width: 90%;">
+                <h2 style="margin-top: 0; color: #333;">Elige tu Nivel</h2>
+                <p style="color: #666; margin-bottom: 20px;">Selecciona el nivel que mejor describe tu conocimiento del idioma:</p>
+                <select id="manual-level" style="width: 100%; padding: 12px; border-radius: 8px; border: 2px solid #e9ecef; font-size: 16px; margin-bottom: 20px;">
+                    <option value="A1">A1 - Principiante</option>
+                    <option value="A2">A2 - Básico</option>
+                    <option value="B1">B1 - Intermedio</option>
+                    <option value="B2">B2 - Intermedio Alto</option>
+                    <option value="C1">C1 - Avanzado</option>
+                    <option value="C2">C2 - Maestría</option>
+                </select>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="this.closest('div[style*=\"position: fixed\"]').remove()" class="btn" style="background: #6b7280; flex: 1;">Cancelar</button>
+                    <button onclick="setManualLevel()" class="btn" style="flex: 1;">Confirmar</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+}
+
+async function setManualLevel() {
+    const level = document.getElementById('manual-level').value;
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const user = JSON.parse(localStorage.getItem('speaklexi_user') || '{}');
+        const language = user.lenguaje || 'english';
+        
+        // Guardar nivel en el backend
+        const res = await fetch('http://localhost:3001/api/auth/set-level', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ level, language })
+        });
+        
+        if (res.ok) {
+            // Actualizar usuario en localStorage
+            user.level = level;
+            localStorage.setItem('speaklexi_user', JSON.stringify(user));
+            window.location.href = 'dashboard.html';
+        } else {
+            alert('Error al guardar el nivel');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error al guardar el nivel');
+    }
+}
+
+// Inicializar
+loadQuestions();
+</script>
+
+</body>
+</html>
+

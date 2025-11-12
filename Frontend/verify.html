@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificar Cuenta - SpeakLexi</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>Verifica tu cuenta</h1>
+    <p>Ingresa el código de 6 dígitos que recibiste por correo</p>
+
+    <form id="verifyForm">
+        <input type="email" id="email_input" placeholder="Correo electrónico" required>
+        <input type="text" id="code_input" placeholder="Código de verificación (6 dígitos)" 
+               maxlength="6" pattern="[0-9]{6}" required>
+        <button type="submit" class="btn">Verificar</button>
+    </form>
+
+    <p><a href="index.html">Volver al inicio</a></p>
+</div>
+
+<script src="js/auth.js"></script>
+<script>
+// Auto-completar email desde URL
+const urlParams = new URLSearchParams(window.location.search);
+const emailFromUrl = urlParams.get('email');
+if (emailFromUrl) {
+    document.getElementById('email_input').value = emailFromUrl;
+}
+</script>
+
+</body>
+</html>
+
+

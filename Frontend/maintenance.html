@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mantenimiento - Reportes</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="main-header">
+    <div class="header-content">
+        <h1>🌍 SpeakLexi</h1>
+        <div class="header-actions">
+            <button onclick="toggleTheme()" class="btn-header" title="Cambiar tema">🌙</button>
+            <button onclick="logout()" class="btn-logout">Cerrar Sesión</button>
+        </div>
+    </div>
+</header>
+
+<div class="dashboard-container">
+    <div class="stats-section">
+        <div class="stat-card">
+            <h3>Total Reportes</h3>
+            <p id="total-reports">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Pendientes</h3>
+            <p id="pending-reports">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Usuarios</h3>
+            <p id="total-users">-</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Lecciones</h3>
+            <p id="total-lessons">-</p>
+        </div>
+    </div>
+
+    <div class="reports-section">
+        <h2>Tareas Programadas</h2>
+        <div style="margin-bottom: 20px;">
+            <button onclick="showTaskForm()" class="btn" style="background: #10b981;">+ Programar Nueva Tarea</button>
+        </div>
+        <div id="tasks-list"></div>
+    </div>
+    
+    <div class="reports-section" style="margin-top: 30px;">
+        <h2>Reportes del Sistema</h2>
+        <div class="filters">
+            <button onclick="loadReports('pending')" class="btn-filter">Pendientes</button>
+            <button onclick="loadReports('resolved')" class="btn-filter">Resueltos</button>
+            <button onclick="loadReports('dismissed')" class="btn-filter">Descartados</button>
+            <button onclick="loadReports()" class="btn-filter">Todos</button>
+        </div>
+        <div id="reports-list"></div>
+    </div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/theme.js"></script>
+<script>
+// Verificar autenticación
+const user = checkAuth();
+if (!user || (user.role !== 'maintenance' && user.role !== 'admin')) {
+    if (user && user.role !== 'maintenance' && user.role !== 'admin') {
+        alert('No tienes permiso para acceder a esta página');
+        window.location.href = 'dashboard.html';
+    }
+}
+
+async function loadStats() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch('http://localhost:3001/api/maintenance/stats', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const stats = await res.json();
+        
+        document.getElementById('total-reports').textContent = stats.reports?.total_reports || 0;
+        document.getElementById('pending-reports').textContent = stats.reports?.pending_reports || 0;
+        document.getElementById('total-users').textContent = stats.users?.total_users || 0;
+        document.getElementById('total-lessons').textContent = stats.lessons?.total_lessons || 0;
+    } catch (err) {
+        console.error('Error cargando estadísticas:', err);
+    }
+}
+
+async function loadReports(status = null) {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const url = status 
+            ? `http://localhost:3001/api/maintenance/reports?status=${status}`
+            : 'http://localhost:3001/api/maintenance/reports';
+        
+        const res = await fetch(url, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const reports = await res.json();
+        
+        const container = document.getElementById('reports-list');
+        container.innerHTML = '';
+        
+        if (reports.length === 0) {
+            container.innerHTML = '<p>No hay reportes disponibles.</p>';
+            return;
+        }
+        
+        reports.forEach(report => {
+            const card = document.createElement('div');
+            card.className = `report-card status-${report.status}`;
+            card.innerHTML = `
+                <div class="report-header">
+                    <h3>${report.type}</h3>
+                    <span class="status-badge status-${report.status}">${report.status}</span>
+                </div>
+                <p class="report-description">${report.description}</p>
+                <div class="report-footer">
+                    <span>Por: ${report.name || report.email || 'Anónimo'}</span>
+                    <span>${new Date(report.created_at).toLocaleString()}</span>
+                </div>
+                ${report.status === 'pending' ? `
+                    <div class="report-actions">
+                        <button onclick="resolveReport(${report.id}, 'resolved')" class="btn-resolve">Resolver</button>
+                        <button onclick="resolveReport(${report.id}, 'dismissed')" class="btn-dismiss">Descartar</button>
+                    </div>
+                ` : ''}
+            `;
+            container.appendChild(card);
+        });
+    } catch (err) {
+        console.error('Error cargando reportes:', err);
+        alert('Error al cargar reportes');
+    }
+}
+
+async function resolveReport(id, action) {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch(`http://localhost:3001/api/maintenance/reports/${id}/resolve`, {
+            method: 'PUT',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token 
+            },
+            body: JSON.stringify({ action })
+        });
+        const data = await res.json();
+        alert(data.message || 'Reporte actualizado');
+        loadReports();
+        loadStats();
+    } catch (err) {
+        console.error('Error resolviendo reporte:', err);
+        alert('Error al actualizar reporte');
+    }
+}
+
+async function loadTasks() {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch('http://localhost:3001/api/maintenance/tasks', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const tasks = await res.json();
+        
+        const container = document.getElementById('tasks-list');
+        container.innerHTML = '';
+        
+        if (tasks.length === 0) {
+            container.innerHTML = '<p>No hay tareas programadas.</p>';
+            return;
+        }
+        
+        tasks.forEach(task => {
+            const card = document.createElement('div');
+            card.className = `report-card status-${task.status}`;
+            card.innerHTML = `
+                <div class="report-header">
+                    <h3>${task.title}</h3>
+                    <span class="status-badge status-${task.status}">${task.status}</span>
+                </div>
+                <p class="report-description">${task.description || ''}</p>
+                <div class="report-footer">
+                    <span>Programada para: ${new Date(task.scheduled_date).toLocaleString()}</span>
+                    <span>Creada por: ${task.created_by_name || 'Sistema'}</span>
+                </div>
+                <div class="report-actions">
+                    <select onchange="updateTaskStatus(${task.id}, this.value)" style="padding: 6px; border-radius: 6px;">
+                        <option value="scheduled" ${task.status === 'scheduled' ? 'selected' : ''}>Programada</option>
+                        <option value="in_progress" ${task.status === 'in_progress' ? 'selected' : ''}>En Progreso</option>
+                        <option value="completed" ${task.status === 'completed' ? 'selected' : ''}>Completada</option>
+                        <option value="cancelled" ${task.status === 'cancelled' ? 'selected' : ''}>Cancelada</option>
+                    </select>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    } catch (err) {
+        console.error('Error cargando tareas:', err);
+    }
+}
+
+function showTaskForm() {
+    const title = prompt('Título de la tarea:');
+    if (!title) return;
+    
+    const description = prompt('Descripción (opcional):') || '';
+    const dateStr = prompt('Fecha y hora (YYYY-MM-DD HH:MM):');
+    if (!dateStr) return;
+    
+    const scheduled_date = new Date(dateStr).toISOString().slice(0, 16).replace('T', ' ');
+    
+    createTask(title, description, scheduled_date);
+}
+
+async function createTask(title, description, scheduled_date) {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch('http://localhost:3001/api/maintenance/tasks', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ title, description, scheduled_date })
+        });
+        
+        const result = await res.json();
+        if (res.ok) {
+            alert('✅ Tarea programada');
+            loadTasks();
+        } else {
+            alert('Error: ' + (result.error || 'Error al crear tarea'));
+        }
+    } catch (err) {
+        console.error('Error creando tarea:', err);
+        alert('Error al crear tarea');
+    }
+}
+
+async function updateTaskStatus(id, status) {
+    try {
+        const token = localStorage.getItem('speaklexi_token');
+        const res = await fetch(`http://localhost:3001/api/maintenance/tasks/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ status })
+        });
+        
+        const result = await res.json();
+        if (res.ok) {
+            loadTasks();
+        } else {
+            alert('Error: ' + (result.error || 'Error al actualizar tarea'));
+        }
+    } catch (err) {
+        console.error('Error actualizando tarea:', err);
+        alert('Error al actualizar tarea');
+    }
+}
+
+// Cargar datos al iniciar
+if (user && (user.role === 'maintenance' || user.role === 'admin')) {
+    loadStats();
+    loadReports();
+    loadTasks();
+}
+
+// Función para toggle de tema
+function toggleTheme() {
+    const currentTheme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+    const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+    if (newTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    } else {
+        document.body.classList.remove('dark-mode');
+    }
+    localStorage.setItem('speaklexi_theme', newTheme);
+}
+
+// Inicializar tema
+if (localStorage.getItem('speaklexi_theme') === 'dark') {
+    document.body.classList.add('dark-mode');
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - SpeakLexi</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="container">
+    <h1>Crear cuenta</h1>
+    <p style="color: #666; font-size: 14px; margin-bottom: 20px;">Completa todos los campos para registrarte</p>
+
+    <form id="registerForm">
+        <input type="text" id="name" placeholder="Nombre *" required>
+        <input type="text" id="apellido_paterno" placeholder="Apellido Paterno *" required>
+        <input type="text" id="apellido_materno" placeholder="Apellido Materno *" required>
+        <input type="number" id="edad" placeholder="Edad *" min="13" max="120" required>
+        <input type="email" id="email" placeholder="Correo electrónico *" required>
+        <input type="password" id="password" placeholder="Contraseña (mínimo 8 caracteres) *" minlength="8" required>
+        <small style="color: #666; font-size: 12px; display: block; margin-bottom: 10px;">La contraseña debe tener al menos 8 caracteres</small>
+
+        <label style="display: block; margin-top: 15px; margin-bottom: 8px; font-weight: 600;">Idioma que quieres aprender: *</label>
+        <select id="lenguaje" required>
+            <option value="">Selecciona un idioma</option>
+            <option value="english">🇬🇧 Inglés</option>
+            <option value="frances">🇫🇷 Francés</option>
+            <option value="aleman">🇩🇪 Alemán</option>
+            <option value="italiano">🇮🇹 Italiano</option>
+        </select>
+
+        <button type="submit" class="btn" style="margin-top: 20px;">Registrarme</button>
+    </form>
+    
+    <p style="margin-top: 20px;">
+        ¿Ya tienes cuenta? <a href="index.html" style="color: #0ea5e9;">Inicia sesión aquí</a>
+    </p>
+</div>
+
+<script src="js/auth.js"></script>
+</body>
+</html>

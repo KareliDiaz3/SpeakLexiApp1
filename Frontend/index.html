@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeakLexi - Aprende Idiomas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="home-page">
+
+<header class="main-header-home">
+    <div class="header-content-home">
+        <h1 class="logo-home">🌍 SpeakLexi</h1>
+        <button onclick="toggleTheme()" class="theme-toggle" id="theme-toggle" title="Cambiar tema">🌙</button>
+    </div>
+</header>
+
+<div class="home-container">
+    <div class="hero-section-home">
+        <div class="logo-large">🌍</div>
+        <h1 class="title-home">SpeakLexi</h1>
+        <p class="description-home">
+            Aprende idiomas de forma divertida y práctica con SpeakLexi.<br>
+            Explora inglés, francés, alemán o italiano con lecciones dinámicas y ejercicios interactivos.
+        </p>
+    </div>
+
+    <div class="languages-section">
+        <h2 class="section-title">Idiomas Disponibles</h2>
+        <div class="languages-grid-home">
+            <div class="language-card-home">
+                <div class="flag-large">🇬🇧</div>
+                <h3>Inglés</h3>
+            </div>
+            <div class="language-card-home">
+                <div class="flag-large">🇫🇷</div>
+                <h3>Francés</h3>
+            </div>
+            <div class="language-card-home">
+                <div class="flag-large">🇩🇪</div>
+                <h3>Alemán</h3>
+            </div>
+            <div class="language-card-home">
+                <div class="flag-large">🇮🇹</div>
+                <h3>Italiano</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-section-home">
+        <div class="auth-tabs-home">
+            <button class="auth-tab-home active" onclick="switchTab('login')">Iniciar Sesión</button>
+            <button class="auth-tab-home" onclick="switchTab('register')">Registrarse</button>
+        </div>
+
+        <form id="loginForm" class="auth-form-home active">
+            <h2>Iniciar Sesión</h2>
+            <input type="email" id="email" placeholder="Correo electrónico" required>
+            <input type="password" id="password" placeholder="Contraseña" required>
+            <button type="submit" class="btn-primary">Iniciar Sesión</button>
+            <div class="forgot-password-link">
+                <a href="forgot_password.html">¿Olvidaste tu contraseña?</a>
+            </div>
+        </form>
+
+        <form id="registerForm" class="auth-form-home">
+            <h2>Crear Cuenta</h2>
+            <input type="text" id="reg-name" placeholder="Nombre" required>
+            <input type="text" id="reg-apellido-paterno" placeholder="Apellido Paterno" required>
+            <input type="text" id="reg-apellido-materno" placeholder="Apellido Materno" required>
+            <input type="number" id="reg-edad" placeholder="Edad" min="13" required>
+            <input type="email" id="reg-email" placeholder="Correo electrónico" required>
+            <input type="password" id="reg-password" placeholder="Contraseña (mínimo 8 caracteres)" required>
+            <select id="reg-language" required>
+                <option value="">Selecciona el idioma a aprender</option>
+                <option value="english">🇬🇧 Inglés</option>
+                <option value="frances">🇫🇷 Francés</option>
+                <option value="aleman">🇩🇪 Alemán</option>
+                <option value="italiano">🇮🇹 Italiano</option>
+            </select>
+            <button type="submit" class="btn-primary">Registrarse</button>
+        </form>
+    </div>
+</div>
+
+<script src="js/auth.js"></script>
+<script src="js/theme.js"></script>
+<script>
+function switchTab(tab) {
+    document.querySelectorAll('.auth-tab-home').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    document.querySelectorAll('.auth-form-home').forEach(f => f.classList.remove('active'));
+    if (tab === 'login') {
+        document.getElementById('loginForm').classList.add('active');
+    } else {
+        document.getElementById('registerForm').classList.add('active');
+    }
+}
+
+document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('reg-name').value;
+    const apellidoPaterno = document.getElementById('reg-apellido-paterno').value;
+    const apellidoMaterno = document.getElementById('reg-apellido-materno').value;
+    const edad = document.getElementById('reg-edad').value;
+    const email = document.getElementById('reg-email').value;
+    const password = document.getElementById('reg-password').value;
+    const language = document.getElementById('reg-language').value;
+
+    try {
+        const res = await fetch('http://localhost:3001/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, apellido_paterno: apellidoPaterno, apellido_materno: apellidoMaterno, edad, email, password, language })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            alert('✅ ' + data.message);
+            window.location.href = 'verify.html';
+        } else {
+            alert('❌ Error: ' + (data.error || 'Error al registrarse'));
+        }
+    } catch (err) {
+        console.error(err);
+        alert('❌ Error al registrarse');
+    }
+});
+
+// Inicializar tema
+if (typeof initTheme === 'function') {
+    initTheme();
+}
+</script>
+
+</body>
+</html>
